@@ -729,7 +729,8 @@ function loadPRItemTable(docno, editable) {
       let prcurrency = $("#prcurrency").val();
       if (prcurrency == "USD" ||
         prcurrency == "EUR" ||
-        prcurrency == "CHF") {
+        prcurrency == "CHF" ||
+        prcurrency == "SGD") {
         if (sumTotal <= 1999) {
           $("#id_appEmp").prop('disabled', false);
           $("#id_countEmp").prop('disabled', false);

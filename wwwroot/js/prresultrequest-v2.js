@@ -259,7 +259,8 @@ function loadPRItemTable(docno) {
           console.log("None RFQ");
           if (currency == "USD" ||
             currency == "EUR" ||
-            currency == "CHF") {
+            currency == "CHF" ||
+            currency == "SGD") {
             console.log("MD: " + sumTotal);
             if (sumTotal <= 1999) {
               console.log("Less 2K");
@@ -624,7 +625,7 @@ $("#btnOwnerCancel").click(function () {
         let prno = $("#prno").val();
         window.location.href = "/CTLAdmin/PRResultRequest?docno=" + prno;
       } else {
-        alert("Cancel failed");
+        alert(response[1] || "Cancel failed");
       }
     }
   });

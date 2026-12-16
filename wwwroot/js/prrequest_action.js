@@ -214,7 +214,7 @@ function SavePRHeader(flag) {
         console.log("Con 122:", valAppEmp2, ', ', empApp2, ', ', mailApp2);
       }
 
-      if (!stsAppEmp && mailApp == "") {
+      if (!stsAppEmp && mailApp == "" && flag != 0) {
         alert("❌ Please select approval"); return;
       }
 
@@ -235,7 +235,7 @@ function SavePRHeader(flag) {
         mailCount = $("#lblCountEmpMail").html();
         console.log("Con 22:", valCountEmp, ', ', empCount, ', ', mailCount);
       }
-      if (!stsCountEmp && mailCount == "") {
+      if (!stsCountEmp && mailCount == "" && flag != 0) {
         alert("❌ Please select Manager approval"); return;
       }
     }

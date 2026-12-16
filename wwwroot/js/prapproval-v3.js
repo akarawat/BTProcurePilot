@@ -198,10 +198,10 @@ $(document).ready(function () {
         loadSuggestedVendor(docno, 4);
         loadSuggestedVendor(docno, 5);
         loadPRItemTable(docno);
-        setVisiblePr();
+        setVisiblePr(response);
         setIndividualPR(response.empcode, response.prstatus);
         setVisibleProcureAdmin();
-        setVisibleEmail();
+        setVisibleEmail(response);
         setVisibleResubmit(response);
         loadApprovalSignatures(response);
         loadPRHisRemark(docno);
@@ -418,21 +418,22 @@ function setVisibleProcureAdmin() {
     adminUpload.style.display = 'none';
   }
 }
-function setVisibleEmail() {
+function setVisibleEmail(response) {
   let LoginEmpEmail = $("#LoginEmpEmail").val();
   let mailApprove = $("#lblAppEmpMail").val();
   let mailApprove2 = $("#lblAppEmp2Mail").val();
   let CountEmpMail = $("#lblCountEmpMail").val();
+  response = response || {};
 
-  if (LoginEmpEmail != mailApprove) {
+  if (LoginEmpEmail != mailApprove && !response.isDelegateForApp) {
     $("#rdo1AppEmp").prop('disabled', true);
     $("#rdo9AppEmp").prop('disabled', true);
   }
-  if (LoginEmpEmail != mailApprove2) {
+  if (LoginEmpEmail != mailApprove2 && !response.isDelegateForApp2) {
     $("#rdo1AppEmp2").prop('disabled', true);
     $("#rdo9AppEmp2").prop('disabled', true);
   }
-  if (LoginEmpEmail != CountEmpMail) {
+  if (LoginEmpEmail != CountEmpMail && !response.isDelegateForCount) {
     $("#rdo1CountEmp").prop('disabled', true);
     $("#rdo9CountEmp").prop('disabled', true);
   }
@@ -729,7 +730,8 @@ function loadPRItemTable(docno, editable) {
       let prcurrency = $("#prcurrency").val();
       if (prcurrency == "USD" ||
         prcurrency == "EUR" ||
-        prcurrency == "CHF") {
+        prcurrency == "CHF" ||
+        prcurrency == "SGD") {
         if (sumTotal <= 1999) {
           $("#id_appEmp").prop('disabled', false);
           $("#id_countEmp").prop('disabled', false);
@@ -967,17 +969,18 @@ function SupPurpose(suppur) {
   }
 
 }
-function setVisiblePr() {
+function setVisiblePr(response) {
   let prstep = $('#approve_step').val();
   let appFlag = $('#appFlag').val();
   let countFlag = $('#countFlag').val();
   let authFlag = $('#authFlag').val();
+  response = response || {};
 
   console.log("approve_step : " + prstep);
   console.log($("#lblAppEmpMail").val() + ":" + $("#LoginEmpEmail").val());
 
   //if (($("#lblAppEmpMail").val().toUpperCase() == $("#LoginEmpEmail").val().toUpperCase()) && prstep >= 11) {
-  if ($("#lblAppEmpMail").val().toUpperCase() == $("#LoginEmpEmail").val().toUpperCase()) {
+  if ($("#lblAppEmpMail").val().toUpperCase() == $("#LoginEmpEmail").val().toUpperCase() || response.isDelegateForApp) {
     console.log("Section Head Approval");
     $("#rdo1AppEmp").prop('disabled', false);
     $("#rdo9AppEmp").prop('disabled', false);
@@ -998,7 +1001,7 @@ function setVisiblePr() {
   */
 
   //if (($("#lblCountEmpMail").val().toUpperCase() == $("#LoginEmpEmail").val().toUpperCase()) && (prstep >= 22 || prstep == 0) && appFlag == 1) {
-  if ($("#lblCountEmpMail").val().toUpperCase() == $("#LoginEmpEmail").val().toUpperCase()) {
+  if ($("#lblCountEmpMail").val().toUpperCase() == $("#LoginEmpEmail").val().toUpperCase() || response.isDelegateForCount) {
     console.log("MGR Approval");
     $("#rdo1CountEmp").prop('disabled', false);
     $("#rdo9CountEmp").prop('disabled', false);
@@ -1009,7 +1012,7 @@ function setVisiblePr() {
 
   console.log($("#lblAuthEmpMail").val().toUpperCase() + ", " + $("#LoginEmpEmail").val().toUpperCase() + ", " + prstep + ", " + appFlag);
   //if (($("#lblAuthEmpMail").val().toUpperCase() == $("#LoginEmpEmail").val().toUpperCase()) && prstep >= 31 && (appFlag == 1 && countFlag == 1)) {
-  if ($("#lblAuthEmpMail").val().toUpperCase() == $("#LoginEmpEmail").val().toUpperCase()) {
+  if ($("#lblAuthEmpMail").val().toUpperCase() == $("#LoginEmpEmail").val().toUpperCase() || response.isDelegateForAuth) {
     console.log("MD Approval");
     $("#rdo1AuthEmp").prop('disabled', false);
     $("#rdo9AuthEmp").prop('disabled', false);
@@ -1203,7 +1206,8 @@ $("#btnPrApproval").click(function () {
       person: person,
       app_role: $("#approvalRole").val(),
       app_status: $("#approvalStatus").val(),
-      approval_remark: $("#approval_remark").val()
+      approval_remark: $("#approval_remark").val(),
+      acting_empcode: $("#empCode").val()
     }
     //console.log(obj); return;
     $.ajax({
@@ -1323,7 +1327,7 @@ $("#btnPrApproval").click(function () {
           }
 
         } else {
-          alert("Cancel failed");
+          alert(response[1] || "Cancel failed");
         }
       }
     });

@@ -970,7 +970,144 @@ public class CTLAdminController : Controller
 
     return Json(results.ToList());
   }
-  [HttpGet] 
+
+  [HttpGet]
+  public IActionResult ApprovalDelegateList()
+  {
+    if (HttpContext.Session.GetString(SessionModel.UROLEADMIN) != null)
+    {
+      ViewData["UROLEADMIN"] = HttpContext.Session.GetString(SessionModel.UROLEADMIN);
+    }
+
+    return View();
+  }
+  [HttpGet]
+  public JsonResult GetApprovalDelegateList()
+  {
+    IConfiguration _configuration = new ConfigurationBuilder()
+                      .SetBasePath(Directory.GetCurrentDirectory())
+                      .AddJsonFile("appsettings.json")
+                      .Build();
+
+    string DBConn = _configuration[key: "ConnectionStrings:BtProcureConn"];
+    List<ApprovalDelegateModel> results = new List<ApprovalDelegateModel>();
+
+    using (var conn = new SqlConnection(DBConn))
+    {
+      conn.Open();
+      using (var command = new SqlCommand("SP_GetApprovalDelegate", conn))
+      {
+        command.CommandType = CommandType.StoredProcedure;
+        using (var reader = command.ExecuteReader())
+        {
+          while (reader.Read())
+          {
+            results.Add(new ApprovalDelegateModel
+            {
+              id = reader["id"] as Guid?,
+              delegator_empcode = reader["delegator_empcode"]?.ToString(),
+              delegator_name = reader["delegator_name"]?.ToString(),
+              delegate_empcode = reader["delegate_empcode"]?.ToString(),
+              delegate_name = reader["delegate_name"]?.ToString(),
+              start_dt = reader["start_dt"] as DateTime?,
+              start_dt_txt = reader["start_dt_txt"]?.ToString(),
+              end_dt = reader["end_dt"] as DateTime?,
+              end_dt_txt = reader["end_dt_txt"]?.ToString(),
+              remark = reader["remark"]?.ToString(),
+              is_active = Convert.ToBoolean(reader["is_active"]),
+              create_by = reader["create_by"]?.ToString(),
+              create_dt = reader["create_dt"] as DateTime?,
+              create_dt_txt = reader["create_dt_txt"]?.ToString()
+            });
+          }
+        }
+      }
+    }
+
+    return Json(results);
+  }
+  [HttpPost]
+  public JsonResult SaveApprovalDelegate(ApprovalDelegateModel obj)
+  {
+    string[] strMsg = new string[2];
+    IConfiguration _configuration = new ConfigurationBuilder()
+                      .SetBasePath(Directory.GetCurrentDirectory())
+                      .AddJsonFile("appsettings.json")
+                      .Build();
+    string DBConn = _configuration[key: "ConnectionStrings:BtProcureConn"];
+
+    try
+    {
+      using (var conn = new SqlConnection(DBConn))
+      {
+        conn.Open();
+        bool isUpdate = obj.id != null && obj.id != Guid.Empty;
+        using (var cmd = new SqlCommand(isUpdate ? "SP_UpdApprovalDelegate" : "SP_InsApprovalDelegate", conn))
+        {
+          cmd.CommandType = CommandType.StoredProcedure;
+          if (isUpdate)
+          {
+            cmd.Parameters.AddWithValue("@id", obj.id);
+            cmd.Parameters.AddWithValue("@is_active", obj.is_active);
+          }
+          else
+          {
+            cmd.Parameters.AddWithValue("@create_by", (object)HttpContext.Session.GetString(SessionModel.EMPCODE) ?? DBNull.Value);
+          }
+          cmd.Parameters.AddWithValue("@delegator_empcode", obj.delegator_empcode ?? "");
+          cmd.Parameters.AddWithValue("@delegate_empcode", obj.delegate_empcode ?? "");
+          cmd.Parameters.AddWithValue("@start_dt", obj.start_dt ?? (object)DBNull.Value);
+          cmd.Parameters.AddWithValue("@end_dt", obj.end_dt ?? (object)DBNull.Value);
+          cmd.Parameters.AddWithValue("@remark", (object)obj.remark ?? DBNull.Value);
+          cmd.ExecuteNonQuery();
+        }
+      }
+      strMsg[0] = "0";
+      strMsg[1] = "success";
+    }
+    catch (Exception ex)
+    {
+      strMsg[0] = "1";
+      strMsg[1] = "error " + ex.Message;
+    }
+
+    return Json(strMsg);
+  }
+  [HttpDelete]
+  public JsonResult DelApprovalDelegate(ApprovalDelegateModel obj)
+  {
+    string[] strMsg = new string[2];
+    IConfiguration _configuration = new ConfigurationBuilder()
+                      .SetBasePath(Directory.GetCurrentDirectory())
+                      .AddJsonFile("appsettings.json")
+                      .Build();
+    string DBConn = _configuration[key: "ConnectionStrings:BtProcureConn"];
+
+    try
+    {
+      using (var conn = new SqlConnection(DBConn))
+      {
+        conn.Open();
+        using (var cmd = new SqlCommand("SP_DelApprovalDelegate", conn))
+        {
+          cmd.CommandType = CommandType.StoredProcedure;
+          cmd.Parameters.AddWithValue("@id", obj.id ?? Guid.Empty);
+          cmd.ExecuteNonQuery();
+        }
+      }
+      strMsg[0] = "0";
+      strMsg[1] = "success";
+    }
+    catch (Exception ex)
+    {
+      strMsg[0] = "1";
+      strMsg[1] = "error " + ex.Message;
+    }
+
+    return Json(strMsg);
+  }
+
+  [HttpGet]
   public IActionResult GetUsersList()
   {
     IConfiguration _configuration = new ConfigurationBuilder()
@@ -1869,6 +2006,7 @@ public class CTLAdminController : Controller
       {
         cmd.CommandType = CommandType.StoredProcedure;
         cmd.Parameters.AddWithValue("@docno", docno ?? "");
+        cmd.Parameters.AddWithValue("@viewer_empcode", (object)HttpContext.Session.GetString(SessionModel.EMPCODE) ?? DBNull.Value);
 
         con.Open();
         using (SqlDataReader reader = cmd.ExecuteReader())
@@ -1950,6 +2088,18 @@ public class CTLAdminController : Controller
               if (reader.GetName(i) == "revision_no") { hasRevisionNo = true; break; }
             }
             model.revision_no = hasRevisionNo ? Convert.ToInt32(reader["revision_no"]) : 0;
+
+            // TODO: remove this column-existence guard once SP_GetPRDocno's SELECT list includes the isDelegateForX columns
+            // (requires Sql/Create_Table_ApprovalDelegate.sql + Sql/Alter_SP_GetPRDocno_AddDelegateFlags.sql to be deployed)
+            bool hasDelegateFlags = false;
+            for (int i = 0; i < reader.FieldCount; i++)
+            {
+              if (reader.GetName(i) == "isDelegateForApp") { hasDelegateFlags = true; break; }
+            }
+            model.isDelegateForApp = hasDelegateFlags && Convert.ToInt32(reader["isDelegateForApp"]) == 1;
+            model.isDelegateForApp2 = hasDelegateFlags && Convert.ToInt32(reader["isDelegateForApp2"]) == 1;
+            model.isDelegateForCount = hasDelegateFlags && Convert.ToInt32(reader["isDelegateForCount"]) == 1;
+            model.isDelegateForAuth = hasDelegateFlags && Convert.ToInt32(reader["isDelegateForAuth"]) == 1;
           }
         }
       }
@@ -2446,8 +2596,13 @@ public class CTLAdminController : Controller
     cmd.Parameters.AddWithValue("@app_role", obj.app_role);
     cmd.Parameters.AddWithValue("@app_status", obj.app_status);
     cmd.Parameters.AddWithValue("@approval_remark", obj.approval_remark);
-    int result = cmd.ExecuteNonQuery();
-    return Json(new string[] { result > 0 ? "0" : "0", "Updated" });
+    string actingEmpcode = obj.acting_empcode ?? HttpContext.Session.GetString(SessionModel.EMPCODE);
+    cmd.Parameters.AddWithValue("@acting_empcode", (object)actingEmpcode ?? DBNull.Value);
+    SqlParameter resultParam = new SqlParameter("@result", SqlDbType.Int) { Direction = ParameterDirection.Output };
+    cmd.Parameters.Add(resultParam);
+    cmd.ExecuteNonQuery();
+    bool authorized = resultParam.Value != DBNull.Value && Convert.ToInt32(resultParam.Value) == 1;
+    return Json(new string[] { authorized ? "0" : "1", authorized ? "Updated" : "Not authorized to approve/reject this PR." });
   }
   [HttpPut]
   public JsonResult UpdatePRMultiSectionhead(ApprovalStausModel obj)

@@ -54,6 +54,7 @@
                 || currentPage.StartsWith("/CTLAdmin/ProcureReport")
                 || currentPage.StartsWith("/CTLAdmin/RevisionTracking")
                 || currentPage.StartsWith("/CTLAdmin/ApprovalCompleteReport")
+                || currentPage.StartsWith("/CTLAdmin/ApprovalDelegateList")
                 || currentPage.StartsWith("/CTLAdmin/PRApproval") ? " active open" : "")'>
             <a href="javascript:void(0);" class="menu-link menu-toggle">
                 <i class="menu-icon tf-icons ri-home-smile-line"></i>
@@ -124,6 +125,12 @@
                     <a asp-controller="CTLAdmin" asp-action="ApprovalCompleteReport" class="menu-link">
                       <i class="menu-icon ri-checkbox-multiple-line"></i>
                         <div>Approval Complete Report</div>
+                    </a>
+                  </li>
+                  <li class='menu-item@(currentPage == "/CTLAdmin/ApprovalDelegateList" ? " active" : "")'>
+                    <a asp-controller="CTLAdmin" asp-action="ApprovalDelegateList" class="menu-link">
+                      <i class="menu-icon ri-user-shared-2-line"></i>
+                        <div>Approval Delegate</div>
                     </a>
                   </li>
                 }

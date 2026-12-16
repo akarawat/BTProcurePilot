@@ -38,7 +38,7 @@ public class DashboardsController : Controller
     else if ((HttpContext.Session.GetString(SessionModel.SAMNAME) == null ||
       HttpContext.Session.GetString(SessionModel.SAMNAME) == "") && user != null)
     {
-      // ควรจะส่งค่ากลับมาตามนี้ "BERNINATHAILAND\\SAKULCHAI.P"
+      // à¸„à¸§à¸£à¸ˆà¸°à¸ªà¹ˆà¸‡à¸„à¹ˆà¸²à¸à¸¥à¸±à¸šà¸¡à¸²à¸•à¸²à¸¡à¸™à¸µà¹‰ "BERNINATHAILAND\\SAKULCHAI.P"
       string[] arrSamName = user.Split(new char[] { '\\' });
       if (arrSamName.Length == 2)
       {
@@ -50,7 +50,7 @@ public class DashboardsController : Controller
     // Debug Mode Skip Authen
     /*
     string sUSERLOGON = "";
-    user = "BERNINATHAILAND\\suweena.s"; //chamaiporn.k, manu.m, Suriyothin.M, yuttaphum.p, Kitiphong.T, yannick.t, saowanee.s, kanit.c, Prasit.Y, Sompop.S, user = "BERNINATHAILAND\\nipaporn.u";
+    user = "BERNINATHAILAND\\Tuchpoom.J"; //kulisara.v, keatisak.l, chamaiporn.k, manu.m, Suriyothin.M, yuttaphum.p, Kitiphong.T, yannick.t, saowanee.s, kanit.c, Prasit.Y, Sompop.S, user = "BERNINATHAILAND\\nipaporn.u";
     string[] arrSamName = user.Split(new char[] { '\\' });
     if (arrSamName.Length == 2)
     {

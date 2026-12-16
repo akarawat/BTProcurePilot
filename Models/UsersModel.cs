@@ -518,6 +518,10 @@ namespace AspnetCoreMvcFull.Models
     public int? appFlag2 { get; set; }
     public string remarkEmp2 { get; set; }
     public int revision_no { get; set; }
+    public bool isDelegateForApp { get; set; }
+    public bool isDelegateForApp2 { get; set; }
+    public bool isDelegateForCount { get; set; }
+    public bool isDelegateForAuth { get; set; }
   }
   public class PRSuggVendorModel
   {
@@ -618,6 +622,24 @@ namespace AspnetCoreMvcFull.Models
     public int app_status { get; set; }
     public string approval_remark { get; set; }
     public int? person { get; set; }
+    public string acting_empcode { get; set; }
+  }
+  public class ApprovalDelegateModel
+  {
+    public Guid? id { get; set; }
+    public string delegator_empcode { get; set; }
+    public string delegator_name { get; set; }
+    public string delegate_empcode { get; set; }
+    public string delegate_name { get; set; }
+    public DateTime? start_dt { get; set; }
+    public string start_dt_txt { get; set; }
+    public DateTime? end_dt { get; set; }
+    public string end_dt_txt { get; set; }
+    public string remark { get; set; }
+    public bool is_active { get; set; }
+    public string create_by { get; set; }
+    public DateTime? create_dt { get; set; }
+    public string create_dt_txt { get; set; }
   }
   public class ReviseSuggesVendorModel
   {
