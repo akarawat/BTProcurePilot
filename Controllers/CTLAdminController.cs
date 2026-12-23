@@ -73,6 +73,9 @@ public class CTLAdminController : Controller
       cmnd.Parameters.Add("@completed", SqlDbType.Int); cmnd.Parameters["@completed"].Direction = ParameterDirection.Output;
       cmnd.Parameters.Add("@rfqcount", SqlDbType.Int); cmnd.Parameters["@rfqcount"].Direction = ParameterDirection.Output;
       cmnd.Parameters.Add("@rfqcount_quo", SqlDbType.Int); cmnd.Parameters["@rfqcount_quo"].Direction = ParameterDirection.Output;
+      // Default view = current year; the page's From/To then refresh the cards via GetProcureRPTCards.
+      cmnd.Parameters.AddWithValue("@dt_st", new DateTime(DateTime.Now.Year, 1, 1));
+      cmnd.Parameters.AddWithValue("@dt_en", new DateTime(DateTime.Now.Year, 12, 31));
 
       cmnd.ExecuteNonQuery();
       submited = Convert.ToInt32(cmnd.Parameters["@submited"].Value);
@@ -2100,6 +2103,20 @@ public class CTLAdminController : Controller
             model.isDelegateForApp2 = hasDelegateFlags && Convert.ToInt32(reader["isDelegateForApp2"]) == 1;
             model.isDelegateForCount = hasDelegateFlags && Convert.ToInt32(reader["isDelegateForCount"]) == 1;
             model.isDelegateForAuth = hasDelegateFlags && Convert.ToInt32(reader["isDelegateForAuth"]) == 1;
+
+            // TODO: remove this guard once Sql/AddActingEmp_PRHeader.sql + Sql/Alter_SP_GetPRDocno_AddActingEmp.sql are deployed
+            bool hasActEmp = false;
+            for (int i = 0; i < reader.FieldCount; i++)
+            {
+              if (reader.GetName(i) == "appActEmp") { hasActEmp = true; break; }
+            }
+            if (hasActEmp)
+            {
+              model.appActEmp = reader["appActEmp"] as string;
+              model.appActEmp2 = reader["appActEmp2"] as string;
+              model.countActEmp = reader["countActEmp"] as string;
+              model.authActEmp = reader["authActEmp"] as string;
+            }
           }
         }
       }
@@ -2596,7 +2613,7 @@ public class CTLAdminController : Controller
     cmd.Parameters.AddWithValue("@app_role", obj.app_role);
     cmd.Parameters.AddWithValue("@app_status", obj.app_status);
     cmd.Parameters.AddWithValue("@approval_remark", obj.approval_remark);
-    string actingEmpcode = obj.acting_empcode ?? HttpContext.Session.GetString(SessionModel.EMPCODE);
+    string actingEmpcode = HttpContext.Session.GetString(SessionModel.EMPCODE); // never trust a client-supplied value
     cmd.Parameters.AddWithValue("@acting_empcode", (object)actingEmpcode ?? DBNull.Value);
     SqlParameter resultParam = new SqlParameter("@result", SqlDbType.Int) { Direction = ParameterDirection.Output };
     cmd.Parameters.Add(resultParam);
@@ -2809,7 +2826,39 @@ public class CTLAdminController : Controller
     return Json(new string[] { result > 0 ? "0" : "0", "Deleted" });
   }
   [HttpGet]
-  public JsonResult GetAllPRData()
+  public JsonResult GetProcureRPTCards(string? dt_st = null, string? dt_en = null)
+  {
+    IConfiguration config = new ConfigurationBuilder()
+        .SetBasePath(Directory.GetCurrentDirectory())
+        .AddJsonFile("appsettings.json")
+        .Build();
+
+    using SqlConnection con = new SqlConnection(config.GetConnectionString("BtProcureConn"));
+    using SqlCommand cmd = new SqlCommand("SP_GetProcureRPTOut", con);
+    cmd.CommandType = CommandType.StoredProcedure;
+    string[] outs = { "@submited", "@inprocess", "@procure_rec", "@all_pr", "@completed", "@rfqcount", "@rfqcount_quo" };
+    foreach (string o in outs)
+    {
+      cmd.Parameters.Add(o, SqlDbType.Int).Direction = ParameterDirection.Output;
+    }
+    if (DateTime.TryParse(dt_st, out DateTime dtFrom)) cmd.Parameters.AddWithValue("@dt_st", dtFrom.Date);
+    if (DateTime.TryParse(dt_en, out DateTime dtTo)) cmd.Parameters.AddWithValue("@dt_en", dtTo.Date);
+
+    con.Open();
+    cmd.ExecuteNonQuery();
+    return Json(new
+    {
+      submited = Convert.ToInt32(cmd.Parameters["@submited"].Value),
+      inprocess = Convert.ToInt32(cmd.Parameters["@inprocess"].Value),
+      procure_rec = Convert.ToInt32(cmd.Parameters["@procure_rec"].Value),
+      all_pr = Convert.ToInt32(cmd.Parameters["@all_pr"].Value),
+      completed = Convert.ToInt32(cmd.Parameters["@completed"].Value),
+      rfqcount = Convert.ToInt32(cmd.Parameters["@rfqcount"].Value),
+      rfqcount_quo = Convert.ToInt32(cmd.Parameters["@rfqcount_quo"].Value)
+    });
+  }
+  [HttpGet]
+  public JsonResult GetAllPRData(string? dt_st = null, string? dt_en = null)
   {
     List<PRHeaderViewModel> prList = new List<PRHeaderViewModel>();
     IConfiguration config = new ConfigurationBuilder()
@@ -2820,6 +2869,9 @@ public class CTLAdminController : Controller
     using SqlConnection con = new SqlConnection(config.GetConnectionString("BtProcureConn"));
     using SqlCommand cmd = new SqlCommand("SP_GetProcureAllPR", con);
     cmd.CommandType = CommandType.StoredProcedure;
+    // Optional range on create_dt; omitted = all PRs (needs Sql/Alter_SP_GetProcureAllPR_AddDateRange.sql when provided).
+    if (DateTime.TryParse(dt_st, out DateTime dtFrom)) cmd.Parameters.AddWithValue("@dt_st", dtFrom.Date);
+    if (DateTime.TryParse(dt_en, out DateTime dtTo)) cmd.Parameters.AddWithValue("@dt_en", dtTo.Date);
 
     try
     {
@@ -2959,6 +3011,20 @@ public class CTLAdminController : Controller
             header.remarkCount = reader["remarkCount"]?.ToString();
             header.remarkAuth = reader["remarkAuth"]?.ToString();
 
+            // TODO: remove this guard once Sql/AddActingEmp_PRHeader.sql + Sql/Alter_SP_GetPRDocno_AddActingEmp.sql are deployed
+            bool hasActEmp = false;
+            for (int i = 0; i < reader.FieldCount; i++)
+            {
+              if (reader.GetName(i) == "appActEmp") { hasActEmp = true; break; }
+            }
+            if (hasActEmp)
+            {
+              header.appActEmp = reader["appActEmp"] as string;
+              header.appActEmp2 = reader["appActEmp2"] as string;
+              header.countActEmp = reader["countActEmp"] as string;
+              header.authActEmp = reader["authActEmp"] as string;
+            }
+
           }
         }
         conHead.Close();
@@ -3073,10 +3139,10 @@ public class CTLAdminController : Controller
       VendorList = resultVend,
       AttachList = listAttach,
       RequesterSignature = header.prstatus >= 1 ? await GetSignatureBase64Async(header.empcode) : null,
-      ApprovalSignature = header.appFlag == 1 ? await GetSignatureBase64Async(header.appEmp) : null,
-      Approval2Signature = header.appFlag2 == 1 ? await GetSignatureBase64Async(header.appEmp2) : null,
-      CountersignSignature = header.countFlag == 1 ? await GetSignatureBase64Async(header.countEmp) : null,
-      AuthorizeSignature = header.authFlag == 1 ? await GetSignatureBase64Async(header.authEmp) : null
+      ApprovalSignature = header.appFlag == 1 ? await GetSignatureBase64Async(header.appActEmp ?? header.appEmp) : null,
+      Approval2Signature = header.appFlag2 == 1 ? await GetSignatureBase64Async(header.appActEmp2 ?? header.appEmp2) : null,
+      CountersignSignature = header.countFlag == 1 ? await GetSignatureBase64Async(header.countActEmp ?? header.countEmp) : null,
+      AuthorizeSignature = header.authFlag == 1 ? await GetSignatureBase64Async(header.authActEmp ?? header.authEmp) : null
     };
 
     return View("PR_PrintReport", viewModel);

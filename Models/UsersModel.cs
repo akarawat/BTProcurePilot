@@ -522,6 +522,10 @@ namespace AspnetCoreMvcFull.Models
     public bool isDelegateForApp2 { get; set; }
     public bool isDelegateForCount { get; set; }
     public bool isDelegateForAuth { get; set; }
+    public string appActEmp { get; set; }
+    public string appActEmp2 { get; set; }
+    public string countActEmp { get; set; }
+    public string authActEmp { get; set; }
   }
   public class PRSuggVendorModel
   {

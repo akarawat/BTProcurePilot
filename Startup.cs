@@ -69,11 +69,49 @@ namespace AspnetCoreMvcFull
         app.UseExceptionHandler("/Home/Error");
         app.UseHsts();
       }
+      // Temporary IP allow-list (e.g. production test window). Read per request so
+      // appsettings.json edits (Enabled / AllowedIps) apply without a rebuild.
+      app.Use(async (context, next) =>
+      {
+        var section = Configuration.GetSection("IpRestriction");
+        if (!section.GetValue<bool>("Enabled"))
+        {
+          await next.Invoke();
+          return;
+        }
+
+        System.Net.IPAddress clientIp = context.Connection.RemoteIpAddress;
+        if (section.GetValue<bool>("UseForwardedFor"))
+        {
+          string forwarded = context.Request.Headers["X-Forwarded-For"].ToString().Split(',')[0].Trim();
+          if (System.Net.IPAddress.TryParse(forwarded, out var fwdIp)) clientIp = fwdIp;
+        }
+        if (clientIp != null && clientIp.IsIPv4MappedToIPv6) clientIp = clientIp.MapToIPv4();
+
+        bool allowed = clientIp != null && section.GetValue<bool>("AllowLoopback") && System.Net.IPAddress.IsLoopback(clientIp);
+        if (!allowed && clientIp != null)
+        {
+          foreach (var ip in section.GetSection("AllowedIps").Get<string[]>() ?? new string[0])
+          {
+            if (System.Net.IPAddress.TryParse(ip, out var allowedIp) && allowedIp.Equals(clientIp)) { allowed = true; break; }
+          }
+        }
+
+        if (!allowed)
+        {
+          context.Response.StatusCode = StatusCodes.Status403Forbidden;
+          context.Response.ContentType = "text/plain; charset=utf-8";
+          await context.Response.WriteAsync(section["Message"] ?? "Forbidden");
+          return;
+        }
+        await next.Invoke();
+      });
+
       app.Use(async (context, next) =>
       {
         await next.Invoke();
 
-        //After going down the pipeline check if we 404'd. 
+        //After going down the pipeline check if we 404'd.
         if (context.Response.StatusCode == StatusCodes.Status404NotFound)
         {
           await context.Response.WriteAsync("Woops! We 404'd");
@@ -106,6 +144,25 @@ namespace AspnetCoreMvcFull
       app.UseAuthorization();
 
       app.UseSession();
+
+      // AJAX calls made after the session has expired get a clear 401 instead of
+      // running half-authenticated. Normal page loads keep their own redirect-to-login.
+      app.Use(async (context, next) =>
+      {
+        bool isAjax = context.Request.Headers["X-Requested-With"] == "XMLHttpRequest";
+        if (isAjax && !context.Request.Path.StartsWithSegments("/Auth")
+            && string.IsNullOrEmpty(context.Session.GetString(AspnetCoreMvcFull.Models.SessionModel.SAMNAME)))
+        {
+          context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+          await context.Response.WriteAsJsonAsync(new
+          {
+            sessionExpired = true,
+            loginUrl = Configuration["TBCorApiServices:AuthenUrl"]
+          });
+          return;
+        }
+        await next.Invoke();
+      });
 
       app.UseCors(MyAllowSpecificOrigins);
       app.UseEndpoints(endpoints =>

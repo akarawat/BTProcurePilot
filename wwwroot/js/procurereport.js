@@ -1,34 +1,16 @@
 $(document).ready(function () {
 
-  fetch('/CTLAdmin/GetAllPRData').then(r => r.json()).then(d => {
-    const data = d.data;
-    console.log("Total rows:", data.length);
-
-    // นับตาม prstatus_txt
-    const byStatus = {};
-    data.forEach(r => { byStatus[r.prstatus_txt] = (byStatus[r.prstatus_txt] || 0) + 1; });
-    console.log("--- by prstatus_txt ---");
-    console.table(byStatus);
-
-    // นับ rows ที่มี field ใดๆ ใน 4 ตัวนี้ = "Pending"
-    const pendingApprover = data.filter(r =>
-      r.appEmp_txt === "Pending" || r.appEmp2_txt === "Pending" ||
-      r.countFlag_txt === "Pending" || r.authEmp_txt === "Pending"
-    );
-    console.log("Rows with any approver = 'Pending':", pendingApprover.length);
-
-    // ตัวอย่าง 5 แถวแรกของ pendingApprover เพื่อดู prstatus_txt คู่กัน
-    console.log("--- sample pendingApprover rows ---");
-    console.table(pendingApprover.slice(0, 10).map(r => ({
-      prno: r.prno, prstatus_txt: r.prstatus_txt, codelog: r.codelog,
-      appEmp_txt: r.appEmp_txt, appEmp2_txt: r.appEmp2_txt,
-      countFlag_txt: r.countFlag_txt, authEmp_txt: r.authEmp_txt
-    })));
-  });
+  // Default range = current year; the table, export and (later) summary cards all follow it.
+  var yr = new Date().getFullYear();
+  $('#filterFrom').val(yr + '-01-01');
+  $('#filterTo').val(yr + '-12-31');
 
   $('#bindDataTable').DataTable({
     ajax: {
       url: '/CTLAdmin/GetAllPRData',
+      data: function () {
+        return { dt_st: $('#filterFrom').val(), dt_en: $('#filterTo').val() };
+      },
       dataSrc: function (json) {
         //console.log("Full JSON Response:", json); // This works perfectly here
         return json.data;
@@ -105,6 +87,15 @@ $(document).ready(function () {
     ]
   });
    
+  $('#btnLoadRange').on('click', function () {
+    if (!$('#filterFrom').val() || !$('#filterTo').val() || $('#filterFrom').val() > $('#filterTo').val()) {
+      alert('Please select a valid date range (From <= To).');
+      return;
+    }
+    $('#bindDataTable').DataTable().ajax.reload();
+    loadCards();
+  });
+
   $("#id_lbl_submited").html("USER <br/> SUBMITED ");
   $("#id_lbl_inprocess").html("APPROVAL INPROCESS ");
   $("#id_lbl_procure_rec").html("PROCUREMENT RECEIVED ");
@@ -118,6 +109,16 @@ $(document).ready(function () {
   $("#lbl_perc").html(formatNumberPrn(lbl_perc, 2) + " % 🚀");
 
 });
+function loadCards() {
+  $.get('/CTLAdmin/GetProcureRPTCards', { dt_st: $('#filterFrom').val(), dt_en: $('#filterTo').val() }, function (d) {
+    $('#id_all_pr').text(d.all_pr);
+    $('#id_completed').text(d.completed);
+    $('#id_rfq').text(d.rfqcount + ' / ' + d.rfqcount_quo);
+    $('#id_procure_rec').text(d.procure_rec);
+    var perc = d.all_pr > 0 ? (d.completed / d.all_pr) * 100 : 0;
+    $('#lbl_perc').html(formatNumberPrn(perc, 2) + ' % 🚀');
+  });
+}
 function OpenDetail(prno) {
   location.href = "/CTLAdmin/PRApproval?docno=" + prno;
 }
@@ -159,7 +160,7 @@ async function exportToExcel() {
   const formattedDateTime = formatDateTime(new Date());
   let emp_code = 'Procurement';
 
-  const response = await fetch(`/CTLAdmin/GetAllPRData`);
+  const response = await fetch(`/CTLAdmin/GetAllPRData?dt_st=${$('#filterFrom').val()}&dt_en=${$('#filterTo').val()}`);
   if (!response.ok) {
     alert("Export failed.");
     return;
@@ -175,7 +176,7 @@ async function exportToExcel() {
   const customHeaderRows = [
     [`Export By: ${emp_code}`],                // Row 1
     [`Date : ${formattedDateTime}`],               // Row 2
-    [``]     // Row 3
+    [`PR create: ${$('#filterFrom').val()} to ${$('#filterTo').val()}`]     // Row 3
   ];
 
   const headerRow = [

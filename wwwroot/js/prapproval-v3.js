@@ -469,16 +469,16 @@ function loadApprovalSignatures(response) {
     loadSignature(response.empcode, 'imgSigRequester');
   }
   if (response.appFlag == 1) {
-    loadSignature(response.appEmp, 'imgSigAppEmp');
+    loadSignature(response.appActEmp || response.appEmp, 'imgSigAppEmp');
   }
   if (response.appFlag2 == 1) {
-    loadSignature(response.appEmp2, 'imgSigAppEmp2');
+    loadSignature(response.appActEmp2 || response.appEmp2, 'imgSigAppEmp2');
   }
   if (response.countFlag == 1) {
-    loadSignature(response.countEmp, 'imgSigCountEmp');
+    loadSignature(response.countActEmp || response.countEmp, 'imgSigCountEmp');
   }
   if (response.authFlag == 1) {
-    loadSignature(response.authEmp, 'imgSigAuthEmp');
+    loadSignature(response.authActEmp || response.authEmp, 'imgSigAuthEmp');
   }
 }
 $("#btnEditResubmit").click(function () {

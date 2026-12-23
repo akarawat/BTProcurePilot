@@ -50,7 +50,7 @@ public class DashboardsController : Controller
     // Debug Mode Skip Authen
     /*
     string sUSERLOGON = "";
-    user = "BERNINATHAILAND\\Tuchpoom.J"; //kulisara.v, keatisak.l, chamaiporn.k, manu.m, Suriyothin.M, yuttaphum.p, Kitiphong.T, yannick.t, saowanee.s, kanit.c, Prasit.Y, Sompop.S, user = "BERNINATHAILAND\\nipaporn.u";
+    user = "BERNINATHAILAND\\Songkran.S"; //kulisara.v, keatisak.l, chamaiporn.k, manu.m, Suriyothin.M, yuttaphum.p, Kitiphong.T, yannick.t, saowanee.s, kanit.c, Prasit.Y, Sompop.S, user = "BERNINATHAILAND\\nipaporn.u";
     string[] arrSamName = user.Split(new char[] { '\\' });
     if (arrSamName.Length == 2)
     {
@@ -329,10 +329,12 @@ public class DashboardsController : Controller
           // TODO: remove these column-existence guards once SP_GetMyPRReq's SELECT list includes revision_no/revision_dt_txt
           bool hasRevisionNo = false;
           bool hasRevisionDt = false;
+          bool hasDelegatedFrom = false;
           for (int i = 0; i < reader.FieldCount; i++)
           {
             if (reader.GetName(i) == "revision_no") { hasRevisionNo = true; }
             if (reader.GetName(i) == "revision_dt_txt") { hasRevisionDt = true; }
+            if (reader.GetName(i) == "delegated_from_txt") { hasDelegatedFrom = true; }
           }
           while (reader.Read())
           {
@@ -344,6 +346,7 @@ public class DashboardsController : Controller
               reqDate_txt = reader["reqDate_txt"]?.ToString(),
               prstatus = (Int32)reader["prstatus"],
               prstatus_txt = reader["prstatus_txt"]?.ToString(),
+              delegated_from_txt = hasDelegatedFrom ? reader["delegated_from_txt"].ToString() : "",
               count_draft = (Int32)reader["count_draft"],
               count_ongoing = (Int32)reader["count_ongoing"],
               count_reject = (Int32)reader["count_reject"],

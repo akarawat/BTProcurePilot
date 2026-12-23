@@ -311,8 +311,8 @@ function SavePRHeader(flag) {
 
       } else {
         if (rfq == 1 || rfq == 2) {
-          alert("❌ You cannot select yourself as approver. [103] \n ไม่อนุญาตให้ ผู้ขอและผู้อนุมัติเป็นคนเดียวกัน");
-        return;
+          //alert("❌ You cannot select yourself as approver. [103] \n ไม่อนุญาตให้ ผู้ขอและผู้อนุมัติเป็นคนเดียวกัน");
+          //return;
         }
       }
     }

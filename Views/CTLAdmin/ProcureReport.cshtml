@@ -58,6 +58,20 @@
 
         <div class="row g-3 mt-3 pt-3 border-top">
             <div class="col-md-3">
+                <label class="form-label small mb-1" for="filterFrom">PR create from</label>
+                <input type="date" id="filterFrom" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small mb-1" for="filterTo">to</label>
+                <input type="date" id="filterTo" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-3 d-flex align-items-end">
+                <button class="btn btn-bt-primary btn-sm" type="button" id="btnLoadRange"><i class="ri-search-line"></i> Load</button>
+            </div>
+        </div>
+
+        <div class="row g-3 mt-1">
+            <div class="col-md-3">
                 <label class="form-label small mb-1" for="filterDept">Department</label>
                 <select id="filterDept" class="form-select form-select-sm">
                     <option value="">All departments</option>
